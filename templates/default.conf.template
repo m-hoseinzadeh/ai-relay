@@ -1,9 +1,11 @@
 # Forwards, and nothing else:
 #   https://<this host>/<PROXY_SECRET>/...                    -> https://openrouter.ai/...
 #   https://<this host>/<PROXY_SECRET>/relay/<host>/...       -> https://<host>/...
-# where <host> is one of the AI APIs listed below (OpenAI, Anthropic, Google's Gemini API).
+# where <host> is one of the APIs listed below (OpenAI, Anthropic, Google's Gemini API, and the
+# Telegram Bot API, which is filtered in Iran).
 #
-# It holds no key: the caller sends its own (Authorization, x-api-key), which is passed through.
+# It holds no key: the caller sends its own (Authorization, x-api-key, or Telegram's bot token in the
+# URL path), which is passed through. The request line is never logged, so neither is that token.
 # The secret path segment only keeps the proxy from being found and used as an open relay.
 
 log_format proxy '$time_iso8601 $status $request_method $request_time $upstream_status';
@@ -58,7 +60,7 @@ server {
     # The relay: the provider's host is the first path segment after /relay/. Only these hosts;
     # any other gets a 404 (the prefix location below). A regex location wins over the OpenRouter
     # prefix above, so /relay/ paths never reach OpenRouter.
-    location ~ ^/${PROXY_SECRET}/relay/(api\.openai\.com|api\.anthropic\.com|generativelanguage\.googleapis\.com)(/.*)$ {
+    location ~ ^/${PROXY_SECRET}/relay/(api\.openai\.com|api\.anthropic\.com|generativelanguage\.googleapis\.com|api\.telegram\.org)(/.*)$ {
         set $relay_host $1;
         set $relay_path $2;
         proxy_pass https://$relay_host$relay_path$is_args$args;
@@ -66,6 +68,10 @@ server {
         proxy_ssl_server_name on;
         proxy_ssl_name $relay_host;
         proxy_ssl_verify on;
+        # nginx verifies one level by default. Telegram's chain is four deep (leaf, GoDaddy
+        # intermediate, GoDaddy TLS Root R1 cross-signed by Go Daddy Root G2), so it fails with
+        # "unable to get local issuer certificate" at depth 1.
+        proxy_ssl_verify_depth 4;
         proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
         proxy_http_version 1.1;
 

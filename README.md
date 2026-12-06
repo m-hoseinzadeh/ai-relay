@@ -1,8 +1,9 @@
 # ai-relay
 
-A pass-through relay to AI APIs (OpenRouter, OpenAI, Anthropic, Google's Gemini API) for servers they
-refuse by region (OpenRouter answers 403 to every request from Iran). It runs on a host they accept and
-forwards the request with the caller's IP headers removed.
+A pass-through relay to AI APIs (OpenRouter, OpenAI, Anthropic, Google's Gemini API) and the Telegram
+Bot API for servers they refuse or cannot reach by region (OpenRouter answers 403 to every request from
+Iran, and Telegram is filtered there). It runs on a host they accept and forwards the request with the
+caller's IP headers removed.
 
 ```
 https://<host>/<PROXY_SECRET>/api/v1/...                      ->  https://openrouter.ai/api/v1/...
@@ -10,7 +11,12 @@ https://<host>/<PROXY_SECRET>/relay/api.openai.com/...         ->  https://api.o
 https://<host>/<PROXY_SECRET>/relay/api.anthropic.com/...      ->  https://api.anthropic.com/...
 https://<host>/<PROXY_SECRET>/relay/generativelanguage.googleapis.com/...
                                                                 ->  https://generativelanguage.googleapis.com/...
+https://<host>/<PROXY_SECRET>/relay/api.telegram.org/bot<token>/getMe
+                                                                ->  https://api.telegram.org/bot<token>/getMe
 ```
+
+Telegram bots use it with long polling (`getUpdates`), so nothing has to reach the caller: the 300 s read
+timeout covers a 50 s poll. The bot token is part of the URL path and, like the secret, never logged.
 
 Everything else is a 404 (any other host after `/relay/` too), and `/healthz` answers `ok`. To allow
 another host, add it to the relay `location` in `templates/default.conf.template`.
