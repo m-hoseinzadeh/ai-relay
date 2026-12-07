@@ -60,7 +60,9 @@ server {
     # The relay: the provider's host is the first path segment after /relay/. Only these hosts;
     # any other gets a 404 (the prefix location below). A regex location wins over the OpenRouter
     # prefix above, so /relay/ paths never reach OpenRouter.
-    location ~ ^/${PROXY_SECRET}/relay/(api\.openai\.com|api\.anthropic\.com|generativelanguage\.googleapis\.com|api\.telegram\.org)(/.*)$ {
+    # openrouter.ai is here too (2026-12-07), so a client that relays every provider the same way
+    # ({relay}/{provider host}/{path}) reaches OpenRouter without its special /api/v1 route.
+    location ~ ^/${PROXY_SECRET}/relay/(openrouter\.ai|api\.openai\.com|api\.anthropic\.com|generativelanguage\.googleapis\.com|api\.telegram\.org)(/.*)$ {
         set $relay_host $1;
         set $relay_path $2;
         proxy_pass https://$relay_host$relay_path$is_args$args;
